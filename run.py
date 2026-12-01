@@ -9,6 +9,18 @@ import re
 from datetime import date, datetime
 import requests
 
+def load_ca_bundle():
+    """CA bundle path in case the system has something like Zscaler in place..."""
+    config_file = "./ca_bundle.txt"
+    if os.path.exists(config_file):
+        with open(config_file, "r", encoding="utf-8") as f:
+            path = f.readline().strip()
+        if path:
+            return path
+    return True
+
+CA_BUNDLE = load_ca_bundle()
+
 def run_scripts():
     """run through the folders, check run scripts that haven't been run yet."""
     for year in os.listdir("./years/"):
@@ -77,7 +89,7 @@ def run_script(year, day, force=False):
         }
         f.close()
 
-        response = requests.get(file_url, cookies=cookies, timeout=10)
+        response = requests.get(file_url, cookies=cookies, timeout=10, verify=CA_BUNDLE)
         if response.status_code == 200:
             # Write the content of the response to a file
             with open(input_file, 'wb') as file:

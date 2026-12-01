@@ -4,3 +4,4 @@
 /years/*/*/output.txt
 __pycache__
 /force.txt
+/ca_bundle.txt
