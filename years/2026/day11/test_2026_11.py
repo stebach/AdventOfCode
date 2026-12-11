@@ -26,5 +26,5 @@ def test_find_inputs_for(puzzle_input):
     assert subject.find_inputs_for(data, 2026) == 40
 def test_solve(puzzle_input):
     data = tuple(map(subject.parse_line, puzzle_input))
-    assert subject.solve(data) == (1,40)
+    assert subject.solve(data) == (3545,40)
 
