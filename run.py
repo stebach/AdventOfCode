@@ -3,9 +3,12 @@ Module for running through the local folders, run solutions that haven't been ru
 and force run the solution for the current day
 """
 
+import argparse
 import os
 import subprocess
 import re
+import sys
+import time
 from datetime import date, datetime
 import requests
 
@@ -31,6 +34,60 @@ def run_scripts():
     today = str(date.today())
     if today[5:7] == "12" and int(today[8:10]) < 26 and datetime.now().hour > 5:
         run_script(day=today[8:10], year=today[0:4], force=True)
+
+def fetch_input(year, day):
+    """Download input.txt for a certain year / day from adventofcode.com, if it is missing."""
+    path = "./years/" + year + "/day" + day
+    input_file = path + "/input.txt"
+    if os.path.exists(input_file):
+        return False
+
+    print ("\nFetching input for " + year + "/" + day + "\n")
+    file_url = "https://adventofcode.com/" + year + "/day/" + day.lstrip("0") + "/input"
+
+    cookie_file = "./session.txt"
+    if not os.path.exists(cookie_file):
+        print("no session file found!")
+        sys.exit()
+    # Cookie for authentication
+    with open(cookie_file, "r", encoding="utf-8") as f:
+        cookies = {
+            'session': f.readline().strip()
+        }
+
+    os.makedirs(path, exist_ok=True)
+    response = requests.get(file_url, cookies=cookies, timeout=10, verify=CA_BUNDLE)
+    if response.status_code == 200:
+        # Write the content of the response to a file
+        with open(input_file, 'wb') as file:
+            file.write(response.content.rstrip())
+    else:
+        print(f"Failed to download the file. Status code: {response.status_code}")
+    return True
+
+def fetch_inputs(targets):
+    """
+    Only download missing inputs, without running anything.
+    Targets are years (YYYY, all day folders of that year) or single days (YYYY/DD).
+    """
+    days = []
+    for target in targets:
+        if re.match(r'^20[0-9]{2}$', target):
+            year_path = "./years/" + target
+            if os.path.isdir(year_path):
+                days += [(target, d[3:5]) for d in sorted(os.listdir(year_path))
+                         if re.match(r'^day[0-9]{2}$', d)]
+        elif re.match(r'^20[0-9]{2}/[0-9]{2}$', target):
+            days.append((target[0:4], target[5:7]))
+        else:
+            print("wrong format: " + target + " - use YYYY or YYYY/DD")
+            sys.exit(1)
+
+    downloaded = False
+    for year, day in days:
+        if downloaded:
+            time.sleep(1)  # be nice to the AoC servers
+        downloaded = fetch_input(year, day)
 
 def run_script(year, day, force=False):
     """
@@ -73,29 +130,7 @@ def run_script(year, day, force=False):
                 file.write(data.replace("{{day}}", day).replace("{{year}}", year))
                 file.close()
 
-    input_file = path + "/input.txt"
-    if not os.path.exists(input_file):
-        print ("\nFetching input\n")
-        file_url = "https://adventofcode.com/" + year + "/day/" + day.lstrip("0") + "/input"
-
-        cookie_file = "./session.txt"
-        if not os.path.exists(cookie_file):
-            print("no session file found!")
-            exit()
-        # Cookie for authentication
-        f = open(cookie_file, "r", encoding="utf-8")
-        cookies = {
-            'session': f.readline()
-        }
-        f.close()
-
-        response = requests.get(file_url, cookies=cookies, timeout=10, verify=CA_BUNDLE)
-        if response.status_code == 200:
-            # Write the content of the response to a file
-            with open(input_file, 'wb') as file:
-                file.write(response.content.rstrip())
-        else:
-            print(f"Failed to download the file. Status code: {response.status_code}")
+    fetch_input(year, day)
 
     if not os.path.exists(result_file) or force:
         output = subprocess.check_output(["python3", python_file], text=True)
@@ -105,6 +140,15 @@ def run_script(year, day, force=False):
         f.close()
 
         print("\n")
+
+parser = argparse.ArgumentParser(description="Run Advent of Code solutions.")
+parser.add_argument("--input", nargs="+", metavar="YYYY[/DD]",
+                    help="only download missing input.txt files for these years / days")
+args = parser.parse_args()
+
+if args.input:
+    fetch_inputs(args.input)
+    sys.exit()
 
 run_scripts()
 if os.path.exists('./force.txt'):
