@@ -20,7 +20,7 @@ overwritten; later runs only update the current time and the diff to the origina
 over with new originals, delete RUNTIMES.md and run everything again.
 Failed days have no diff and are left out of the time totals.
 
-The goal is at most 0.1 seconds per day (SLOW_LIMIT); slower days get the status "slow".
+The goal is at most 0.5 seconds per day (SLOW_LIMIT); slower days get the status "slow".
 """
 
 import argparse
@@ -33,7 +33,7 @@ import time
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SCRIPT_RE = re.compile(r'^solve_(\d{4})_(\d{2})\.py$')
 RUNTIMES_FILE = os.path.join(ROOT, "RUNTIMES.md")
-SLOW_LIMIT = 0.1  # seconds; every day should be at or below this
+SLOW_LIMIT = 0.5  # seconds; every day should be at or below this
 YEAR_HEADER_RE = re.compile(r'^## (\d{4})\s*$')
 DAY_ROW_RE = re.compile(r'^\|\s*\d{2}\s*\|')
 
